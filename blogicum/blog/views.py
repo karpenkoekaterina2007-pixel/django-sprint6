@@ -6,24 +6,30 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.timezone import now
 from django.views.decorators.http import require_POST
 
-from core.constants import POSTS_BY_PAGE
+from core.constants import POSTS_BY_PAGE, POST_ORDERING
 from .forms import CommentForm, PostForm, ProfileForm
 from .models import Category, Comment, Post
 
 User = get_user_model()
 
 
+def public_posts_condition():
+    return Q(
+        is_published=True,
+        pub_date__lte=now(),
+        category__is_published=True,
+    )
+
+
+def annotate_comment_count(posts):
+    return posts.annotate(comment_count=Count('comments'))
+
+
 def filtered_select_posts(posts, public=True):
     posts = posts.select_related('author', 'category', 'location')
     if public:
-        posts = posts.filter(
-            is_published=True,
-            pub_date__lte=now(),
-            category__is_published=True,
-        )
-    return posts.annotate(
-        comment_count=Count('comments')
-    ).order_by(*Post._meta.ordering)
+        posts = posts.filter(public_posts_condition())
+    return annotate_comment_count(posts).order_by(*POST_ORDERING)
 
 
 def paginate(request, posts):
@@ -36,11 +42,7 @@ def visible_post(request, post_id):
     posts = Post.objects.select_related(
         'author', 'category', 'location'
     )
-    public = Q(
-        is_published=True,
-        pub_date__lte=now(),
-        category__is_published=True,
-    )
+    public = public_posts_condition()
     if request.user.is_authenticated:
         public |= Q(author=request.user)
     return get_object_or_404(posts.filter(public), pk=post_id)
