@@ -3,7 +3,6 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group
 from django.db.models import Count
 
-from core.constants import ADMIN_POSTS_BY_PAGE
 from .models import Category, Comment, Location, Post, User
 
 admin.site.unregister(User)
@@ -34,7 +33,8 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):
-    list_per_page = ADMIN_POSTS_BY_PAGE
+    list_per_page = 10
+    list_max_show_all = 0
     search_fields = ('title', 'text')
     list_display = (
         'id', 'title', 'author', 'text', 'category',
